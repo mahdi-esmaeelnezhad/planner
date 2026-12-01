@@ -11,7 +11,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/sessions/[i
     const id = clientId((await ctx.params).id);
     const { action } = await readJson(req);
     if (typeof action !== "string" || !(action in ACTIONS)) fail("VALIDATION", "عملیات نامعتبر است");
-    const session = ACTIONS[action as keyof typeof ACTIONS](user.id, id);
+    const session = await ACTIONS[action as keyof typeof ACTIONS](user.id, id);
     return { session, serverNow: Date.now() };
   });
 }
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/sessions/[i
 export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/sessions/[id]">) {
   return handle(async () => {
     const user = await requireUser();
-    deleteSession(user.id, clientId((await ctx.params).id));
+    await deleteSession(user.id, clientId((await ctx.params).id));
     return { ok: true };
   });
 }

@@ -7,7 +7,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/tasks/[id]
   return handle(async () => {
     const user = await requireUser();
     const body = await readJson(req);
-    const task = updateTask(user.id, clientId((await ctx.params).id), { done: body.done, day: body.day });
+    const task = await updateTask(user.id, clientId((await ctx.params).id), { done: body.done, day: body.day });
     return { task };
   });
 }
@@ -15,7 +15,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/tasks/[id]
 export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/tasks/[id]">) {
   return handle(async () => {
     const user = await requireUser();
-    deleteTask(user.id, clientId((await ctx.params).id));
+    await deleteTask(user.id, clientId((await ctx.params).id));
     return { ok: true };
   });
 }

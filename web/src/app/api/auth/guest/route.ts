@@ -5,7 +5,7 @@ export async function POST() {
   return handle(async () => {
     const existing = await currentUser();
     if (existing) return { user: existing };
-    const user = createGuest();
+    const user = await createGuest();
     await startSession(user);
     return { user };
   });

@@ -6,7 +6,7 @@ export async function POST(req: Request) {
   return handle(async () => {
     const user = await requireUser();
     const body = await readJson(req);
-    const session = startTimer(user.id, clientId(body.id), str(body.subject, "درس", { max: 60 }));
+    const session = await startTimer(user.id, clientId(body.id), str(body.subject, "درس", { max: 60 }));
     return { session, serverNow: Date.now() };
   });
 }

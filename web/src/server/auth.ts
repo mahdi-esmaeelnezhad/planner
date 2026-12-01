@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { toLatinDigits } from "@/lib/time";
-import { db } from "./db";
+import { sqlGet, sqlRun } from "./db";
 import { fail } from "./http";
 
 const COOKIE = "aster_token";
@@ -40,61 +40,60 @@ function verifyPassword(password: string, stored: string): boolean {
 
 type UserRow = User & { password_hash: string | null };
 
-function userByPhone(phone: string): UserRow | undefined {
-  return db()
-    .prepare("SELECT id, phone, password_hash FROM users WHERE phone = ?")
-    .get(phone) as UserRow | undefined;
+async function userByPhone(phone: string): Promise<UserRow | undefined> {
+  return sqlGet<UserRow>("SELECT id, phone, password_hash FROM users WHERE phone = ?", [phone]);
 }
 
 function toUser(row: UserRow): User {
-  return { id: row.id, phone: row.phone };
+  return { id: Number(row.id), phone: row.phone };
 }
 
-export function registerUser(input: {
+export async function registerUser(input: {
   phone: string;
   firstName: string;
   lastName: string;
   password: string;
-}): User {
+}): Promise<User> {
   assertPassword(input.password);
   const passwordHash = hashPassword(input.password);
-  const d = db();
-  const existing = userByPhone(input.phone);
+  const existing = await userByPhone(input.phone);
   if (existing?.password_hash) fail("PHONE_TAKEN", "این شماره قبلاً ثبت شده است");
 
   if (existing) {
-    d.prepare(
-      "UPDATE users SET first_name = ?, last_name = ?, password_hash = ? WHERE id = ?",
-    ).run(input.firstName, input.lastName, passwordHash, existing.id);
-    return { id: existing.id, phone: input.phone };
+    await sqlRun("UPDATE users SET first_name = ?, last_name = ?, password_hash = ? WHERE id = ?", [
+      input.firstName,
+      input.lastName,
+      passwordHash,
+      existing.id,
+    ]);
+    return { id: Number(existing.id), phone: input.phone };
   }
 
-  const info = d
-    .prepare(
-      `INSERT INTO users (phone, first_name, last_name, password_hash, created_at)
+  const info = await sqlRun(
+    `INSERT INTO users (phone, first_name, last_name, password_hash, created_at)
        VALUES (?, ?, ?, ?, ?)`,
-    )
-    .run(input.phone, input.firstName, input.lastName, passwordHash, Date.now());
-  return { id: Number(info.lastInsertRowid), phone: input.phone };
+    [input.phone, input.firstName, input.lastName, passwordHash, Date.now()],
+  );
+  return { id: info.lastInsertRowid, phone: input.phone };
 }
 
-export function loginWithPassword(phone: string, password: string): User {
+export async function loginWithPassword(phone: string, password: string): Promise<User> {
   assertPassword(password);
-  const row = userByPhone(phone);
+  const row = await userByPhone(phone);
   if (!row?.password_hash) fail("AUTH_FAILED", "شماره یا رمز عبور اشتباه است", 401);
   if (!verifyPassword(password, row.password_hash)) fail("AUTH_FAILED", "شماره یا رمز عبور اشتباه است", 401);
   return toUser(row);
 }
 
-export function createGuest(): User {
-  const info = db().prepare("INSERT INTO users (phone, created_at) VALUES (NULL, ?)").run(Date.now());
-  return { id: Number(info.lastInsertRowid), phone: null };
+export async function createGuest(): Promise<User> {
+  const info = await sqlRun("INSERT INTO users (phone, created_at) VALUES (NULL, ?)", [Date.now()]);
+  return { id: info.lastInsertRowid, phone: null };
 }
 
 export async function startSession(user: User): Promise<void> {
   const token = crypto.randomBytes(32).toString("hex");
   const expires = Date.now() + TOKEN_TTL_MS;
-  db().prepare("INSERT INTO auth_tokens (token, user_id, expires_at) VALUES (?, ?, ?)").run(token, user.id, expires);
+  await sqlRun("INSERT INTO auth_tokens (token, user_id, expires_at) VALUES (?, ?, ?)", [token, user.id, expires]);
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -107,20 +106,19 @@ export async function startSession(user: User): Promise<void> {
 export async function endSession(): Promise<void> {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
-  if (token) db().prepare("DELETE FROM auth_tokens WHERE token = ?").run(token);
+  if (token) await sqlRun("DELETE FROM auth_tokens WHERE token = ?", [token]);
   jar.delete(COOKIE);
 }
 
 export async function currentUser(): Promise<User | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
-  const row = db()
-    .prepare(
-      `SELECT u.id, u.phone FROM auth_tokens t JOIN users u ON u.id = t.user_id
+  const row = await sqlGet<User>(
+    `SELECT u.id, u.phone FROM auth_tokens t JOIN users u ON u.id = t.user_id
        WHERE t.token = ? AND t.expires_at > ?`,
-    )
-    .get(token, Date.now()) as User | undefined;
-  return row ?? null;
+    [token, Date.now()],
+  );
+  return row ? { id: Number(row.id), phone: row.phone } : null;
 }
 
 export async function requireUser(): Promise<User> {

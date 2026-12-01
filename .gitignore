@@ -14,3 +14,12 @@ web/yarn-debug.log*
 web/yarn-error.log*
 web/.pnpm-debug.log*
 web/*.tsbuildinfo
+
+# Android (Capacitor)
+web/android/.gradle/
+web/android/app/build/
+web/android/build/
+web/android/local.properties
+*.jks
+*.keystore
+android-signing.properties

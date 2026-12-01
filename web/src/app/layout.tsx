@@ -23,6 +23,16 @@ const jost = Jost({
 export const metadata: Metadata = {
   title: "Aster",
   description: "قدم‌های کوچک، ستاره‌های درخشان",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Aster",
+  },
+  icons: {
+    icon: [{ url: "/aster/mark.png", type: "image/png" }],
+    apple: [{ url: "/aster/mark.png" }],
+  },
 };
 
 export default function RootLayout({

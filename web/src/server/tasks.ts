@@ -1,5 +1,5 @@
 import { DAY_RE } from "@/lib/time";
-import { db } from "./db";
+import { sqlAll, sqlGet, sqlRun, withTransaction } from "./db";
 import { fail } from "./http";
 
 type Row = {
@@ -32,14 +32,14 @@ function toDto(row: Row): Task {
   };
 }
 
-function findOwned(userId: number, id: string): Row | undefined {
-  const row = db().prepare("SELECT * FROM tasks WHERE id = ?").get(id) as Row | undefined;
-  if (row && row.user_id !== userId) fail("ID_CONFLICT", "این شناسه قبلاً استفاده شده", 409);
+async function findOwned(userId: number, id: string): Promise<Row | undefined> {
+  const row = await sqlGet<Row>("SELECT * FROM tasks WHERE id = ?", [id]);
+  if (row && Number(row.user_id) !== userId) fail("ID_CONFLICT", "این شناسه قبلاً استفاده شده", 409);
   return row;
 }
 
-function requireOwned(userId: number, id: string): Row {
-  const row = findOwned(userId, id);
+async function requireOwned(userId: number, id: string): Promise<Row> {
+  const row = await findOwned(userId, id);
   if (!row) fail("NOT_FOUND", "تکلیف پیدا نشد", 404);
   return row;
 }
@@ -56,49 +56,49 @@ function checkEstimate(v: unknown): number | null {
   return n;
 }
 
-export function createTask(
+export async function createTask(
   userId: number,
   input: { id: string; title: string; subject: string; day: unknown; estimateMin: unknown },
-): Task {
+): Promise<Task> {
   const day = checkDay(input.day);
   const estimate = checkEstimate(input.estimateMin);
-  const d = db();
-  return d.transaction(() => {
-    const existing = findOwned(userId, input.id);
+  return withTransaction(async () => {
+    const existing = await findOwned(userId, input.id);
     if (existing) return toDto(existing);
-    d.prepare(
+    await sqlRun(
       `INSERT INTO tasks (id, user_id, title, subject, day, estimate_min, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    ).run(input.id, userId, input.title, input.subject || null, day, estimate, Date.now());
-    return toDto(requireOwned(userId, input.id));
-  })();
+      [input.id, userId, input.title, input.subject || null, day, estimate, Date.now()],
+    );
+    return toDto(await requireOwned(userId, input.id));
+  });
 }
 
-export function updateTask(userId: number, id: string, patch: { done?: unknown; day?: unknown }): Task {
-  const d = db();
-  return d.transaction(() => {
-    const row = requireOwned(userId, id);
+export async function updateTask(userId: number, id: string, patch: { done?: unknown; day?: unknown }): Promise<Task> {
+  return withTransaction(async () => {
+    const row = await requireOwned(userId, id);
     if (patch.day !== undefined) {
       const day = checkDay(patch.day);
       if (row.done_at !== null) fail("TASK_DONE", "تکلیف انجام‌شده جابه‌جا نمی‌شود", 409);
-      d.prepare("UPDATE tasks SET day = ? WHERE id = ?").run(day, id);
+      await sqlRun("UPDATE tasks SET day = ? WHERE id = ?", [day, id]);
     }
     if (patch.done !== undefined) {
       if (typeof patch.done !== "boolean") fail("VALIDATION", "وضعیت نامعتبر است");
-      d.prepare("UPDATE tasks SET done_at = ? WHERE id = ?").run(patch.done ? (row.done_at ?? Date.now()) : null, id);
+      await sqlRun("UPDATE tasks SET done_at = ? WHERE id = ?", [patch.done ? (row.done_at ?? Date.now()) : null, id]);
     }
-    return toDto(requireOwned(userId, id));
-  })();
+    return toDto(await requireOwned(userId, id));
+  });
 }
 
-export function deleteTask(userId: number, id: string): void {
-  requireOwned(userId, id);
-  db().prepare("DELETE FROM tasks WHERE id = ?").run(id);
+export async function deleteTask(userId: number, id: string): Promise<void> {
+  await requireOwned(userId, id);
+  await sqlRun("DELETE FROM tasks WHERE id = ?", [id]);
 }
 
-export function listTasks(userId: number, fromDay: string, toDay: string): Task[] {
-  const rows = db()
-    .prepare("SELECT * FROM tasks WHERE user_id = ? AND day BETWEEN ? AND ? ORDER BY day, created_at")
-    .all(userId, fromDay, toDay) as Row[];
+export async function listTasks(userId: number, fromDay: string, toDay: string): Promise<Task[]> {
+  const rows = await sqlAll<Row>(
+    "SELECT * FROM tasks WHERE user_id = ? AND day BETWEEN ? AND ? ORDER BY day, created_at",
+    [userId, fromDay, toDay],
+  );
   return rows.map(toDto);
 }

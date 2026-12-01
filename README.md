@@ -14,6 +14,10 @@ npm run dev
 
 ## ساختار
 
-- `web/` — اپ Next.js
-- `docs/` — مستندات
+- `web/` — اپ Next.js (+ پوشه `android/` برای Capacitor)
+- `docs/` — مستندات؛ راهنمای انتشار: [`docs/RELEASE-BAZAAR.md`](docs/RELEASE-BAZAAR.md)
 - `design/` — دارایی‌های طراحی
+
+## انتشار (Vercel + کافه‌بازار)
+
+مراحل کامل دیپلوی وب و ساخت APK در [`docs/RELEASE-BAZAAR.md`](docs/RELEASE-BAZAAR.md) است.

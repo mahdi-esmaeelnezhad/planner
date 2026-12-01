@@ -7,7 +7,7 @@ export async function GET(req: Request) {
   return handle(async () => {
     const user = await requireUser();
     const { from, to } = dayRange(req);
-    return { sessions: listSessions(user.id, from, to) };
+    return { sessions: await listSessions(user.id, from, to) };
   });
 }
 
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   return handle(async () => {
     const user = await requireUser();
     const body = await readJson(req);
-    const session = addManual(user.id, {
+    const session = await addManual(user.id, {
       id: clientId(body.id),
       subject: str(body.subject, "درس", { max: 60 }),
       day: str(body.day, "تاریخ", { max: 10 }),

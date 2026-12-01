@@ -8,7 +8,7 @@ export async function POST(req: Request) {
     const firstName = str(body.firstName, "نام");
     const lastName = str(body.lastName, "نام خانوادگی");
     const password = str(body.password, "رمز عبور", { max: 128 });
-    const user = registerUser({ phone, firstName, lastName, password });
+    const user = await registerUser({ phone, firstName, lastName, password });
     await startSession(user);
     return { user };
   });
