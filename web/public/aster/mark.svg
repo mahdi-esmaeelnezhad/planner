@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="star" cx="0.45" cy="0.4" r="0.58">
+      <stop offset="0" stop-color="#FFF9C4"/>
+      <stop offset="0.45" stop-color="#FFD54F"/>
+      <stop offset="1" stop-color="#F5A623"/>
+    </radialGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+
+  <g transform="translate(0 70)">
+    <path
+      d="M256 54 Q259 170 384 182 Q259 194 256 322 Q253 194 128 182 Q253 170 256 54Z"
+      fill="#FFC94A"
+      opacity="0.45"
+      filter="url(#glow)"
+    />
+    <path
+      d="M256 54 Q259 170 384 182 Q259 194 256 322 Q253 194 128 182 Q253 170 256 54Z"
+      fill="url(#star)"
+    />
+  </g>
+</svg>
