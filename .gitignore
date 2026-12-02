@@ -20,8 +20,13 @@ web/android/.gradle/
 web/android/app/build/
 web/android/build/
 web/android/local.properties
+apps/aster-android/.gradle/
+apps/aster-android/app/build/
+apps/aster-android/build/
+apps/aster-android/local.properties
 *.jks
 *.keystore
 android-signing.properties
 web/android/keystore.properties
 **/aster-release.jks
+RELEASE-SECRETS.local.txt

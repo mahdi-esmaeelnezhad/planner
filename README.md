@@ -14,7 +14,8 @@ npm run dev
 
 ## ساختار
 
-- `web/` — اپ Next.js (+ پوشه `android/` برای Capacitor)
+- `apps/aster-android/` — اپ **بومی اندروید** (Room + Compose)، دیتابیس روی دستگاه
+- `web/` — اپ Next.js (+ پوشه `android/` برای Capacitor/WebView)
 - `docs/` — مستندات؛ راهنمای انتشار: [`docs/RELEASE-BAZAAR.md`](docs/RELEASE-BAZAAR.md)
 - `design/` — دارایی‌های طراحی
 
