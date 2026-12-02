@@ -7,7 +7,6 @@ const config: CapacitorConfig = {
   appName: "Aster",
   webDir: "public",
   android: {
-    allowBackup: false,
     backgroundColor: "#e8ecf4",
   },
   ...(serverUrl

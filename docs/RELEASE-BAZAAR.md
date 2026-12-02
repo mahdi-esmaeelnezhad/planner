@@ -16,8 +16,10 @@ Vercel فایل SQLite محلی را نگه نمی‌دارد. قبل از دی�
 
 ### از داشبورد (ساده‌تر)
 
+> **توجه:** آدرس‌هایی مثل `planner-xxx.vercel.app` فقط **مثال** بودند. تا وقتی دیپلوی نکردی، چنین دامنه‌ای وجود ندارد و Vercel خطای `DEPLOYMENT_NOT_FOUND` می‌دهد.
+
 1. [vercel.com/new](https://vercel.com/new) → Import از GitHub ریپوی `planner`
-2. **Root Directory** را `web` بگذار.
+2. **Root Directory** حتماً `web` باشد (Settings → General بعد از ساخت پروژه هم قابل تغییر است)
 3. در Environment Variables (Production):
    - `TURSO_DATABASE_URL` = آدرس `libsql://…`
    - `TURSO_AUTH_TOKEN` = توکن
